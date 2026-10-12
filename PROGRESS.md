@@ -91,4 +91,5 @@ Full details: project memory `project_video_summarization_pivot.md`.
    Sponsor reads also leak into transcripts.
 5. **Housekeeping** -- `recommendation/services/embebedding_provider.py.bak`
    is a committed backup file.
-6. **Nothing in this pivot has been committed yet.**
+6. ~~Commit~~ -- committed 2026-10-13 on branch `video-summarization-pivot`
+   (not merged to `main` or pushed). Tests: `python manage.py test news_app`.
