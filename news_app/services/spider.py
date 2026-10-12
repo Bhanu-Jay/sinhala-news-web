@@ -1,12 +1,16 @@
 import datetime
 import time
+from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
 import requests
+from django.utils.timezone import make_aware
 
 from news_app.dto.news import NewsItem
 from news_app.services.spider_common import get_last_known_date
 from sinhala_news_platform_backend.settings import DERANA_NEWS_ID_PREFIX
+
+SRI_LANKA_TZ = ZoneInfo('Asia/Colombo')
 
 
 class Spider:
@@ -83,12 +87,19 @@ class Spider:
         news_item = NewsItem()
         news_item.heading = heading_element.text
         news_item.content = stripped_content
-        news_item.timestamp = datetime.datetime.strptime(content_timestamp.text.strip(), "%B %d, %Y  		%I:%M %p")
+        naive_timestamp = datetime.datetime.strptime(content_timestamp.text.strip(), "%B %d, %Y  		%I:%M %p")
+        news_item.timestamp = make_aware(naive_timestamp, timezone=SRI_LANKA_TZ)
         news_item.news_id = f'{DERANA_NEWS_ID_PREFIX}_{response.url.split("/")[-1]}'
         news_item.link_to_source = response.url
 
         return news_item
     
+    # Safety cap so a very stale cursor (e.g. after the scraper being down
+    # for a long time) can't turn a catch-up run into an unbounded crawl of
+    # the site's entire history -- past this many pages we give up and pick
+    # up the rest on the next scheduled run.
+    MAX_PAGES_PER_RUN = 200
+
     def load_latest_news_items(self) -> list[NewsItem]:
         # Scoped to this source's own prefix -- with multiple news sources
         # now sharing the News table, the most recent item across ALL
@@ -97,26 +108,30 @@ class Spider:
 
         loaded_news_items: list[NewsItem] = []
 
-        for page_no in range(1, 10):
+        page_no = 1
+        while page_no <= self.MAX_PAGES_PER_RUN:
             print(f"Reading the page: {page_no}")
 
-            internal_loop_breaked = False
-
             news_list = self.__load_news_list_of_page(page_no)
+            if not news_list:
+                break
+
+            reached_cutoff = False
 
             for news_link, current_news_datetime in news_list:
-                if current_news_datetime > last_news_datetime_in_db:
-                    html_content = self.__load_page(news_link)
-                    parsed_content = self.__parse_news_page(html_content)
-                    time.sleep(1)
-
-                    loaded_news_items.append(parsed_content)
-        
-                else:
-                    internal_loop_breaked = True
+                if current_news_datetime <= last_news_datetime_in_db:
+                    reached_cutoff = True
                     break
 
-            if internal_loop_breaked:
+                html_content = self.__load_page(news_link)
+                parsed_content = self.__parse_news_page(html_content)
+                time.sleep(1)
+
+                loaded_news_items.append(parsed_content)
+
+            if reached_cutoff:
                 break
-        
+
+            page_no += 1
+
         return loaded_news_items

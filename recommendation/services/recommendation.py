@@ -4,6 +4,7 @@ from logging import Logger
 import chromadb
 import pandas as pd
 from news_app.models import News
+from news_app.services.news_query import get_today_start_end
 from recommendation.models import UserFeedback
 import numpy as np
 from sklearn.decomposition import NMF
@@ -37,10 +38,11 @@ def get_recommended_articles(todays_news_items, logger: Logger, current_user: Us
         # There are some pre liked items available, proceed with them
         print('Like history found. Recommendation processing...')
 
+        today_start, _ = get_today_start_end()
         resulted_article_details: chromadb.QueryResult = chroma_collection.query(
             query_embeddings=liked_embddings,
             n_results=5,
-            where={'timestamp': {'$gte': datetime.datetime.combine(datetime.datetime.today(), datetime.time.min).timestamp()}},
+            where={'timestamp': {'$gte': today_start.timestamp()}},
             include=['distances']
         )
         ids = []
@@ -58,6 +60,9 @@ def get_recommended_articles(todays_news_items, logger: Logger, current_user: Us
         article_details_df = article_details_df.sort_values(by='distances', ascending=True).head(MAXIMUM_NO_OF_SUGGESTED_ARTICLES)
         
         resulted_articles = News.objects.filter(news_id__in=article_details_df['id'].values).all()
+
+        if not resulted_articles and todays_news_items:
+            resulted_articles = todays_news_items[:MAXIMUM_NO_OF_SUGGESTED_ARTICLES]
     
     else:
         # The user seems to be new user or they have never liked/disliked any article before
@@ -126,6 +131,9 @@ def get_recommended_articles(todays_news_items, logger: Logger, current_user: Us
         print(f"Recommended items for user {current_user_id}: {recommended_items}")
 
         resulted_articles = News.objects.filter(pk__in=recommended_items).all()
+
+        if not resulted_articles and todays_news_items:
+            resulted_articles = todays_news_items[:MAXIMUM_NO_OF_SUGGESTED_ARTICLES]
 
         logger.info(resulted_articles)
 

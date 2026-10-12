@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.0/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -138,3 +139,19 @@ NEWS1ST_NEWS_ID_PREFIX = "news1st"
 MAXIMUM_NO_OF_SUGGESTED_ARTICLES = 10
 
 NEWS_ABSTRACT_SIZE = 150
+
+# Video summarization pivot
+SINHALA_ASR_MODEL_ID = 'Lingalingeswaran/whisper-small-sinhala_v3'
+# Separate from HIRU_NEWS_ID_PREFIX: the text spider resumes from the newest
+# item under its own prefix, so video items must not share it.
+HIRU_NEWS_VIDEO_ID_PREFIX = "hiruvid"
+HIRU_NEWS_VIDEO_CHANNEL_URL = 'https://www.youtube.com/@HiruNewsOfficial/videos'
+VIDEO_INGEST_RECENT_COUNT = 10
+# Opt-in: the scheduled video job transcribes on CPU and calls Claude per video.
+ENABLE_VIDEO_INGEST = os.environ.get('ENABLE_VIDEO_INGEST') == '1'
+VIDEO_INGEST_INTERVAL_SECONDS = 1800
+# How far back to look for an already-saved story when checking for duplicates.
+VIDEO_DEDUP_WINDOW_HOURS = 72
+# Below this, the clip is mostly music/B-roll and Whisper produced only noise.
+# Real speech measured 2.3-8.7 chars/s; no-speech clips 0.0-0.1.
+MIN_TRANSCRIPT_CHARS_PER_SECOND = 1.0

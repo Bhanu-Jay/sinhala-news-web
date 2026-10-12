@@ -22,9 +22,14 @@ class Classifier:
             
             saved_object = News.objects.filter(news_id=news.news_id).first()
             if not saved_object:
-                news.content = self.preprocess(news.content)
-                prediction = self.bert_classifier_pipe(news.content[:self.content_max_length])
-                news.category = prediction[0]['label']
+                # Heuristic override: if the content contains the Sinhala word
+                # for 'deceased' mark it as local immediately.
+                if 'අභාවප්‍රාප්ත' in news.content:
+                    news.category = 'local'
+                else:
+                    news.content = self.preprocess(news.content)
+                    prediction = self.bert_classifier_pipe(news.content[:self.content_max_length])
+                    news.category = prediction[0]['label']
 
                 # Save to database
                 news_store = News()
@@ -42,15 +47,28 @@ class Classifier:
         return news_list
     
     def bert_classify(self, news_list: list[NewsItem]) -> list[NewsItem]:
-        preprocessed_news_content_list = [self.preprocess(news_item.content[:self.content_max_length]) for news_item in news_list]
-        predictions = self.bert_classifier_pipe(preprocessed_news_content_list)
+        # Apply simple keyword override before running the heavy BERT pipeline
+        for news_item in news_list:
+            if 'අභාවප්‍රාප්ත' in (news_item.content or ''):
+                news_item.category = 'local'
 
-        for i, prediction in enumerate(predictions):
-            news_list[i].category = prediction['label']
+        # For remaining items, run BERT
+        to_predict = [self.preprocess(n.content[:self.content_max_length]) for n in news_list if not getattr(n, 'category', None)]
+        if to_predict:
+            predictions = self.bert_classifier_pipe(to_predict)
+            pi = 0
+            for i, news_item in enumerate(news_list):
+                if not getattr(news_item, 'category', None):
+                    news_item.category = predictions[pi]['label']
+                    pi += 1
 
         return news_list
     
     def xgb_classify(self, news_document: str) -> str:
+        # Keyword override for quick rules
+        if 'අභාවප්‍රාප්ත' in (news_document or ''):
+            return 'local'
+
         embeddings = get_tfidf_embeddings(text_documents=[news_document])
 
         prediction = self.xgb_classifier.predict(embeddings)

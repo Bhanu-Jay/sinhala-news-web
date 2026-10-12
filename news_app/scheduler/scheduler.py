@@ -10,7 +10,11 @@ from news_app.services.spider import Spider
 from news_app.services.hiru_spider import HiruSpider
 from news_app.services.newsfirst_spider import NewsFirstSpider
 from recommendation.services.vector_db_provider import get_chroma_db_collection
-from sinhala_news_platform_backend.settings import NEWS_ABSTRACT_SIZE
+from sinhala_news_platform_backend.settings import (
+    ENABLE_VIDEO_INGEST,
+    NEWS_ABSTRACT_SIZE,
+    VIDEO_INGEST_INTERVAL_SECONDS,
+)
 
 def trigger_web_spider(scheduler):
 
@@ -68,6 +72,18 @@ def trigger_web_spider(scheduler):
     
     print('trigger_web_spider task completed')
 
+def trigger_video_ingest():
+    # Imported lazily so the ASR/Claude dependencies only load when enabled.
+    from news_app.services.video_ingest import ingest_latest_videos
+
+    print('trigger_video_ingest task is running...')
+    try:
+        saved = ingest_latest_videos()
+    except Exception as e:
+        print(f'Video ingest failed: {e}')
+        return
+    print(f'trigger_video_ingest task completed, {saved} video(s) saved')
+
 def start():
 
     # 10 seconds delay to start the scheduler after app is started
@@ -96,6 +112,15 @@ def start():
                       max_instances=1,
                       args=[scheduler]
                       )
+    if ENABLE_VIDEO_INGEST:
+        # Separate job: transcription is CPU-heavy and each video costs a
+        # Claude call, so it runs less often than the text scrapers.
+        scheduler.add_job(trigger_video_ingest,
+                          'interval',
+                          seconds=VIDEO_INGEST_INTERVAL_SECONDS,
+                          name='video_ingest',
+                          max_instances=1,
+                          )
     register_events(scheduler)
     scheduler.start()
     print("Scheduler started...", file=sys.stdout)
