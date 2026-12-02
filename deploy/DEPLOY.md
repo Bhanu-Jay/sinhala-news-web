@@ -33,7 +33,7 @@ The code on GitHub must include the latest work (commit and push first).
 
 ```bash
 ssh root@SERVER_IP
-git clone https://github.com/Bhanuka-Jayaweera/sinhala-news-platform.git /srv/newsapp
+git clone https://github.com/Bhanu-Jay/sinhala-news-platform.git /srv/newsapp
 cd /srv/newsapp
 ```
 
