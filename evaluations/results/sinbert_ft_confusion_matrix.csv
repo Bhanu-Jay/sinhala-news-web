@@ -1,0 +1,15 @@
+,governmental_activities,business,technology,sport,entertainment,international,public_safety_incidents,local,health,religion,weather,education,security,transport
+governmental_activities,182,6,3,0,1,6,5,4,1,0,0,0,0,0
+business,23,202,10,3,8,2,0,0,0,0,0,1,0,0
+technology,2,3,156,8,2,0,0,0,0,0,0,0,0,0
+sport,2,0,16,313,0,0,0,0,0,0,0,0,0,0
+entertainment,5,3,6,1,72,1,0,0,0,0,0,0,0,0
+international,4,0,0,1,1,249,1,2,0,0,0,0,0,0
+public_safety_incidents,10,1,0,0,0,4,38,6,0,0,0,1,0,0
+local,14,2,0,0,0,9,0,21,0,0,0,0,0,0
+health,1,0,0,0,0,0,0,4,4,0,0,0,0,0
+religion,0,0,0,0,0,0,0,2,0,1,0,0,0,0
+weather,0,0,0,0,0,0,0,1,0,0,6,0,0,0
+education,4,0,0,0,0,0,1,1,0,0,0,3,0,0
+security,1,0,0,0,0,1,0,0,0,0,0,0,0,0
+transport,0,0,0,0,0,0,0,4,0,0,0,0,0,0

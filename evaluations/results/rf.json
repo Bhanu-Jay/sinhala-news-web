@@ -1,0 +1,9 @@
+{
+  "model": "Random Forest (TF-IDF, 5,000 features)",
+  "accuracy": 76.82,
+  "precision": 78.64,
+  "recall": 76.82,
+  "f1": 74.77,
+  "n_test": 1445,
+  "seconds": 2.4
+}

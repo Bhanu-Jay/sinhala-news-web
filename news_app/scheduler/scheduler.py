@@ -1,6 +1,7 @@
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.jobstores.memory import MemoryJobStore
 from django_apscheduler.jobstores import register_events, DjangoJobStore
+import datetime
 import sys
 
 from news_app.dto.news import NewsItem
@@ -106,8 +107,11 @@ def start():
     scheduler.remove_all_jobs()
     scheduler.add_job(trigger_web_spider, 
                       'interval', 
-                      seconds=300, 
-                      name='my_task_1', 
+                      seconds=300,
+                      name='my_task_1',
+                      # Run once right away rather than waiting a full
+                      # interval, so the home page fills in soon after startup.
+                      next_run_time=datetime.datetime.now(),
                     #   jobstore='inmemory',
                       max_instances=1,
                       args=[scheduler]

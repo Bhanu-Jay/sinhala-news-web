@@ -17,6 +17,51 @@ from sinhala_news_platform_backend.settings import (
 SRI_LANKA_TZ = ZoneInfo('Asia/Colombo')
 
 
+class VideoTooLongError(Exception):
+    pass
+
+
+class DownloadCancelled(Exception):
+    pass
+
+
+def download_audio(url: str, dest_dir: str, max_duration_s: int | None = None,
+                   cancel_event=None) -> tuple[str, dict]:
+    """Downloads the audio track of a single video (any site yt-dlp supports)
+    into dest_dir. Returns (file path, yt-dlp info dict).
+
+    cancel_event: optional threading.Event; once set, the download stops
+    (raises DownloadCancelled, possibly wrapped by yt-dlp)."""
+    import yt_dlp
+
+    def check_cancel(_progress):
+        if cancel_event is not None and cancel_event.is_set():
+            raise DownloadCancelled()
+
+    opts = {
+        'format': 'bestaudio/best',
+        'outtmpl': os.path.join(dest_dir, '%(id)s.%(ext)s'),
+        'noplaylist': True,
+        'quiet': True,
+        'noprogress': True,
+        'no_warnings': True,
+        'progress_hooks': [check_cancel],
+    }
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=False)
+        if info.get('_type') == 'playlist':
+            raise ValueError('That link is a playlist or channel, not a single video.')
+        if info.get('is_live'):
+            raise ValueError('Live streams are not supported.')
+        duration = info.get('duration')
+        if max_duration_s and duration and duration > max_duration_s:
+            raise VideoTooLongError(
+                f'The video is {duration / 60:.1f} min long; the limit is {max_duration_s / 60:g} min.')
+        check_cancel(None)
+        info = ydl.process_ie_result(info, download=True)
+        return ydl.prepare_filename(info), info
+
+
 class HiruVideoSpider:
     """Pulls the channel's most recent videos, transcribes any not already
     saved, and returns them as NewsItems (content = transcript) ready for
@@ -34,19 +79,6 @@ class HiruVideoSpider:
             info = ydl.extract_info(HIRU_NEWS_VIDEO_CHANNEL_URL, download=False)
         return info.get('entries') or []
 
-    def _download_audio(self, video_id: str, dest_dir: str) -> tuple[str, dict]:
-        import yt_dlp
-        outtmpl = os.path.join(dest_dir, f'{video_id}.%(ext)s')
-        opts = {
-            'format': 'bestaudio/best',
-            'outtmpl': outtmpl,
-            'quiet': True,
-            'no_warnings': True,
-        }
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(f'https://www.youtube.com/watch?v={video_id}', download=True)
-            return ydl.prepare_filename(info), info
-
     def load_latest_news_items(self) -> list[NewsItem]:
         news_items: list[NewsItem] = []
 
@@ -61,7 +93,7 @@ class HiruVideoSpider:
 
             with tempfile.TemporaryDirectory() as tmp_dir:
                 try:
-                    audio_path, info = self._download_audio(video_id, tmp_dir)
+                    audio_path, info = download_audio(f'https://www.youtube.com/watch?v={video_id}', tmp_dir)
                     transcript = transcribe_audio(audio_path)
                 except Exception as e:
                     print(f'HiruVideoSpider: failed to process video {video_id}: {e}')

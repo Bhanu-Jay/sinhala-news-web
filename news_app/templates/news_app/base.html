@@ -26,7 +26,7 @@
         <h1>පුද්ගලික පුවත් වාර්තාව</h1>
         {% if user.is_authenticated %}
             <a href="{% url 'home' %}">පුවත්</a>
-            <a href="{% url 'video_test' %}">වීඩියෝ පරීක්ෂාව</a>
+            <a href="{% url 'summarizer' %}">වීඩියෝ සාරාංශ</a>
             <span>🙏🏼 ආයුබෝවන් {{ user.username }} !</span>
             <a href="{% url 'logout' %}">Logout</a>
         {% endif %}

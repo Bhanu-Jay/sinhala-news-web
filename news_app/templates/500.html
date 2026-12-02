@@ -1,0 +1,26 @@
+{% extends "news_app/site_base.html" %}
+{% comment %}
+Rendered by Django's server_error view with an empty context (no request),
+so this and site_base.html must not depend on context processors or the DB.
+{% endcomment %}
+
+{% block title %}Something went wrong · පුවත් සාරය{% endblock %}
+{% block meta %}<meta name="robots" content="noindex" />{% endblock %}
+
+{% block content %}
+<section class="wrap error-page">
+    <p class="kicker">Error 500</p>
+    <h1>
+        <span class="h1-si" lang="si">අපගේ පැත්තෙන් දෝෂයක් සිදු විය.</span>
+        <span class="h1-en">Something went wrong on our side.</span>
+    </h1>
+    <p class="lede">
+        It isn't anything you did, and the problem has been logged so we can fix it.
+        Please try again in a minute.
+    </p>
+    <a class="run run-link" href="/">
+        Back to the home page
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+</section>
+{% endblock %}

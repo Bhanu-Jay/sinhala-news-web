@@ -1,0 +1,25 @@
+[Unit]
+Description=Sinhala news video summarizer (gunicorn)
+After=network.target
+
+[Service]
+User=newsapp
+Group=newsapp
+WorkingDirectory=/srv/newsapp
+EnvironmentFile=/srv/newsapp/.env
+Environment=PATH=/srv/newsapp/venv/bin:/usr/local/bin:/usr/bin:/bin
+# Exactly ONE worker: the one-transcription-at-a-time lock, the rate limits
+# and the cancel button all live in this process's memory, and every extra
+# worker would load its own copy of Whisper. Threads handle concurrent pages.
+# Long timeout: a single transcription request can run for several minutes.
+ExecStart=/srv/newsapp/venv/bin/gunicorn sinhala_news_platform_backend.wsgi:application \
+    --bind 127.0.0.1:8000 \
+    --workers 1 \
+    --threads 8 \
+    --timeout 1200 \
+    --graceful-timeout 30
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+Model,Accuracy (%),Precision (%),Recall (%),F1-score (%)
+"Random Forest (TF-IDF, 5,000 features)",76.82,78.64,76.82,74.77
+LSTM (Keras),77.09,75.72,77.09,75.72
+"XGBoost (TF-IDF, 5,000 features)",78.55,78.07,78.55,77.65
+"SinBERT-small (nlpc-uom/SinBERT-small, 10 epochs)",86.85,86.8,86.85,86.57
+"SinBERT fine-tuned (sinbert-1810-categories-finetuned, 3 epochs)",86.3,86.38,86.3,85.98

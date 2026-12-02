@@ -1,0 +1,330 @@
+{% load static %}<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>පුවත් සාරය — Sinhala news video summary, free</title>
+    <meta name="description" content="Paste a YouTube or Facebook link to a Sinhala news video, or upload a clip, and get the transcript and a short, neutral summary in Sinhala. Free, no sign-up. සිංහල පුවත් වීඩියෝවක සාරාංශය නොමිලේ." />
+    <link rel="canonical" href="{{ canonical_url }}" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#f5f1e8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17150f" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="පුවත් සාරය" />
+    <meta property="og:title" content="පුවත් සාරය — Sinhala news video summary" />
+    <meta property="og:description" content="Paste a link or upload a Sinhala news clip. Get the transcript and a neutral summary in Sinhala, free." />
+    <meta property="og:url" content="{{ canonical_url }}" />
+    <meta property="og:locale" content="si_LK" />
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+Sinhala:wght@400;500;600&family=Noto+Serif+Sinhala:wght@500;700&family=Noto+Sans+Tamil:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&display=swap" />
+    <link rel="stylesheet" href="{% static 'summarizer.css' %}" />
+
+    <script>
+        // Apply a saved theme before first paint to avoid a flash.
+        try {
+            var t = localStorage.getItem('ps-theme');
+            if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+    </script>
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebApplication",
+                "name": "පුවත් සාරය",
+                "alternateName": "Sinhala News Video Summary",
+                "url": "{{ canonical_url }}",
+                "applicationCategory": "UtilitiesApplication",
+                "operatingSystem": "Any",
+                "inLanguage": ["si", "en"],
+                "isAccessibleForFree": true,
+                "offers": {"@type": "Offer", "price": "0", "priceCurrency": "LKR"},
+                "description": "Turns a Sinhala news video (link or upload) into a transcript and a short, neutral Sinhala summary."
+            },
+            {
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {"@type": "Question", "name": "Is it free? Do I need an account?",
+                     "acceptedAnswer": {"@type": "Answer", "text": "Yes, it is free and there is no sign-up. To keep it running for everyone, each visitor can process a few videos per hour."}},
+                    {"@type": "Question", "name": "Which links work?",
+                     "acceptedAnswer": {"@type": "Answer", "text": "Most public links that point to a single video, such as YouTube or Facebook. Private videos and playlists won't work. Videos can be up to {{ max_link_minutes }} minutes long."}},
+                    {"@type": "Question", "name": "What does a neutral summary mean?",
+                     "acceptedAnswer": {"@type": "Answer", "text": "The summary keeps the facts, names and numbers from the report, but drops loaded wording. Accusations are written as accusations, not as established facts."}},
+                    {"@type": "Question", "name": "Do you keep my video?",
+                     "acceptedAnswer": {"@type": "Answer", "text": "No. The audio is deleted as soon as the transcript is made. The transcript is sent to the language model that writes the summary, and nothing is saved or published on this site."}}
+                ]
+            }
+        ]
+    }
+    </script>
+</head>
+<body>
+    <a class="skip" href="#tool">Skip to the tool</a>
+
+    <header class="masthead">
+        <div class="wrap masthead-row">
+            <a class="brand" href="{% url 'summarizer' %}" aria-label="පුවත් සාරය, home">
+                <span class="brand-mark" aria-hidden="true">සා</span>
+                <span class="brand-text">
+                    <span class="brand-name">පුවත් සාරය</span>
+                    <span class="brand-sub">Sinhala news, in short</span>
+                </span>
+            </a>
+            <nav class="masthead-nav" aria-label="Page sections">
+                <a href="#how">How it works</a>
+                <a href="#faq">FAQ</a>
+                <button type="button" class="theme-btn" id="theme-btn" aria-label="Switch colour theme" title="Switch colour theme">
+                    <svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                    <svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+                </button>
+            </nav>
+        </div>
+        <div class="wrap dateline">
+            <span id="today"></span>
+            <span>Free · No sign-up · Sinhala</span>
+        </div>
+    </header>
+
+    <main>
+        <section class="wrap hero">
+            <div class="hero-copy">
+                <p class="kicker">Video to summary</p>
+                <h1>
+                    <span class="h1-si" lang="si">පුවත් වීඩියෝව බලන්න කලින්, කතාව දැනගන්න.</span>
+                    <span class="h1-en" lang="en">A short, neutral summary of any Sinhala news video.</span>
+                </h1>
+                <p class="lede" lang="en">
+                    Paste a link from YouTube or Facebook, or upload the clip. You get the full transcript,
+                    the story's category, and a few plain sentences that keep the facts and leave out the spin.
+                </p>
+                <ul class="facts" lang="en">
+                    <li><strong>{{ max_link_minutes }} min</strong><span>longest video</span></li>
+                    <li><strong>{{ max_upload_mb }} MB</strong><span>largest upload</span></li>
+                    <li><strong>0</strong><span>accounts needed</span></li>
+                </ul>
+            </div>
+
+            <div class="tool" id="tool" lang="en">
+                <div class="tabs" role="tablist" aria-label="Video source">
+                    <button type="button" role="tab" id="tab-link" class="tab" aria-selected="true" aria-controls="panel-link">Paste a link</button>
+                    <button type="button" role="tab" id="tab-file" class="tab" aria-selected="false" aria-controls="panel-file" tabindex="-1">Upload a file</button>
+                </div>
+
+                <div class="tool-body">
+                    <div id="panel-link" role="tabpanel" aria-labelledby="tab-link">
+                        <label for="vt-url" class="field-label">Video link</label>
+                        <input type="url" id="vt-url" class="input" inputmode="url" autocomplete="off"
+                               placeholder="https://www.youtube.com/watch?v=…" />
+                        <p class="hint">A public YouTube or Facebook video, up to {{ max_link_minutes }} minutes.</p>
+                    </div>
+
+                    <div id="panel-file" role="tabpanel" aria-labelledby="tab-file" hidden>
+                        <label id="vt-drop" class="drop" for="vt-file">
+                            <input type="file" id="vt-file" accept="video/*,audio/*" class="visually-hidden" />
+                            <svg class="drop-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                            <span class="drop-title">Drop a video or audio file</span>
+                            <span class="drop-sub">or <u>choose one</u> · MP4, MOV, MP3, M4A · up to {{ max_upload_mb }} MB</span>
+                        </label>
+                        <div id="vt-file-info" class="file-card" hidden>
+                            <video id="vt-preview" controls preload="metadata"></video>
+                            <div class="file-meta">
+                                <span id="vt-file-name" class="file-name"></span>
+                                <span id="vt-file-size" class="muted"></span>
+                                <button type="button" id="vt-clear" class="link-btn">Choose another</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <fieldset class="lang">
+                        <legend class="field-label">Spoken language</legend>
+                        <div class="seg">
+                            {% for lang in languages %}
+                                <input type="radio" name="vt-language" id="vt-lang-{{ lang.code }}" value="{{ lang.code }}"
+                                       {% if forloop.first %}checked{% endif %} {% if not lang.ready %}disabled{% endif %} />
+                                <label for="vt-lang-{{ lang.code }}"{% if not lang.ready %} title="{{ lang.name }} is coming soon"{% endif %}>
+                                    <span lang="{{ lang.code }}">{{ lang.native }}</span>
+                                    {% if not lang.ready %}<em>soon</em>{% endif %}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
+                    <details class="more">
+                        <summary>Add a headline <span class="muted">(optional)</span></summary>
+                        <input type="text" id="vt-heading" class="input si" lang="si"
+                               placeholder="e.g. the video's title" />
+                        <p class="hint">Links fill this in from the video title. A headline helps when the audio is unclear.</p>
+                    </details>
+
+                    <button type="button" id="vt-run" class="run" disabled>
+                        <span id="vt-run-label">Summarise video</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    </button>
+                    <p class="hint center">Listening takes roughly as long as the video itself.</p>
+                    <p class="tool-privacy">Your video isn't stored. <a href="{% url 'privacy' %}">How we handle it</a></p>
+
+                    <div id="vt-progress" class="progress" hidden>
+                        <div class="progress-head">
+                            <span id="vt-progress-label" class="progress-label">Working on your video</span>
+                            <button type="button" id="vt-stop" class="stop-btn" hidden>
+                                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="1.5" fill="currentColor"/></svg>
+                                Stop
+                            </button>
+                        </div>
+                        <ol class="steps" aria-live="polite">
+                            <li data-step="upload"><span class="dot"></span><span class="step-name" id="vt-step-upload-name">Uploading</span><span class="step-info"></span></li>
+                            <li data-step="transcribe"><span class="dot"></span><span class="step-name">Transcribing speech</span><span class="step-info"></span></li>
+                            <li data-step="speech"><span class="dot"></span><span class="step-name">Checking the audio</span><span class="step-info"></span></li>
+                            <li data-step="summarize"><span class="dot"></span><span class="step-name">Writing the summary</span><span class="step-info"></span></li>
+                        </ol>
+                    </div>
+
+                    <div id="vt-stopped" class="notice is-info" role="status" hidden>
+                        Stopped. Nothing more will be processed. Press <strong>Summarise video</strong> to start again.
+                    </div>
+                    <div id="vt-error" class="notice is-error" role="alert" hidden></div>
+                    <div id="vt-retry-box" class="notice-actions" hidden>
+                        <button type="button" id="vt-retry" class="ghost-btn">Try the summary again</button>
+                        <span class="muted">The transcript is kept, so this is quick.</span>
+                    </div>
+                    <div id="vt-speech-warning" class="notice is-warn" hidden>
+                        <strong>We heard very little speech.</strong>
+                        <span id="vt-speech-warning-text"></span>
+                        It may be mostly music or footage, so a summary could be thin.
+                        <div class="notice-actions">
+                            <button type="button" id="vt-force" class="ghost-btn">Summarise anyway</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="vt-results" class="wrap results" hidden>
+            <div class="results-head">
+                <h2 class="section-title">Your summary</h2>
+                <button type="button" id="vt-again" class="ghost-btn">Summarise another video</button>
+            </div>
+
+            <div class="results-grid">
+                <article id="vt-summary-card" class="clipping" hidden>
+                    <div class="clip-top">
+                        <span id="vt-category" class="category"></span>
+                        <span id="vt-quality" class="quality"></span>
+                    </div>
+                    <h3 id="vt-result-heading" class="clip-heading si" lang="si"></h3>
+                    <p id="vt-summary" class="clip-summary si" lang="si"></p>
+                    <p id="vt-quality-note" class="quality-note" hidden></p>
+                    <div class="clip-actions">
+                        <button type="button" id="vt-copy-summary" class="ghost-btn">Copy summary</button>
+                        <a id="vt-source" class="source-link" href="#" target="_blank" rel="noopener nofollow" hidden>Watch the original</a>
+                    </div>
+                </article>
+
+                <aside class="factbox" aria-label="Details">
+                    <h3>At a glance</h3>
+                    <dl>
+                        <div><dt>Video length</dt><dd id="vt-stat-duration">–</dd></div>
+                        <div><dt>Transcript</dt><dd id="vt-stat-chars">–</dd></div>
+                        <div><dt>Speech rate</dt><dd id="vt-stat-cps">–</dd></div>
+                        <div><dt>Time taken</dt><dd id="vt-stat-time">–</dd></div>
+                    </dl>
+                </aside>
+            </div>
+
+            <details class="transcript-box">
+                <summary>
+                    <span>Full transcript</span>
+                    <span class="muted">machine transcription, may contain errors</span>
+                </summary>
+                <div class="transcript-tools">
+                    <button type="button" id="vt-copy" class="ghost-btn">Copy transcript</button>
+                </div>
+                <div id="vt-transcript" class="transcript si" lang="si"></div>
+            </details>
+        </section>
+
+        <section id="how" class="wrap how">
+            <h2 class="section-title">How it works</h2>
+            <ol class="how-list">
+                <li>
+                    <span class="num">1</span>
+                    <h3>Give us the video</h3>
+                    <p class="si" lang="si">YouTube හෝ Facebook සබැඳියක් අලවන්න, නැත්නම් වීඩියෝ ගොනුව උඩුගත කරන්න.</p>
+                    <p>Paste a link or upload a file. Short reports from a single reporter work best.</p>
+                </li>
+                <li>
+                    <span class="num">2</span>
+                    <h3>We listen to it</h3>
+                    <p class="si" lang="si">සිංහල කථනය හඳුනාගැනීමට පුහුණු කළ ආකෘතියක් වීඩියෝවේ කතාව ලියා ගනී.</p>
+                    <p>A speech model trained on Sinhala writes down what is said, word for word.</p>
+                </li>
+                <li>
+                    <span class="num">3</span>
+                    <h3>You read the gist</h3>
+                    <p class="si" lang="si">කරුණු, නම් සහ සංඛ්‍යා වෙනස් නොකර, පක්ෂග්‍රාහී වචන ඉවත් කළ කෙටි සාරාංශයක්.</p>
+                    <p>A few sentences that keep the facts, names and numbers, without the loaded words.</p>
+                </li>
+            </ol>
+
+            <div class="limits">
+                <h3>Good to know</h3>
+                <p>
+                    Clear speech from one reporter gives the best results. Parliament sessions, loud background
+                    music, or ads read over the news can confuse the transcription. When that happens, the
+                    summary is marked so you know to check the original.
+                </p>
+            </div>
+        </section>
+
+        <section id="faq" class="wrap faq">
+            <h2 class="section-title">Questions</h2>
+            <div class="faq-list">
+                <details>
+                    <summary>Is it free? Do I need an account?</summary>
+                    <p>Yes, it is free and there is no sign-up. To keep it running for everyone, each visitor can process a few videos per hour.</p>
+                </details>
+                <details>
+                    <summary>Which links work?</summary>
+                    <p>Most public links that point to a single video, such as YouTube or Facebook. Private videos and playlists won't work. Videos can be up to {{ max_link_minutes }} minutes long.</p>
+                </details>
+                <details>
+                    <summary>What does a neutral summary mean?</summary>
+                    <p>The summary keeps the facts, names and numbers from the report, but drops loaded wording. Accusations are written as accusations, not as established facts.</p>
+                </details>
+                <details>
+                    <summary>Do you keep my video?</summary>
+                    <p>No. The audio is deleted as soon as the transcript is made. The transcript is sent to the language model that writes the summary, and nothing is saved or published on this site.</p>
+                </details>
+                <details>
+                    <summary lang="si" class="si">දෙමළ භාෂාවෙන් ඇති පුවත් සඳහා භාවිත කළ හැකිද?</summary>
+                    <p>Not yet. Tamil support is being worked on. For now the tool understands Sinhala speech only.</p>
+                </details>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="wrap footer-row">
+            <span class="brand-name small">පුවත් සාරය</span>
+            <p>Summaries are produced automatically and can contain mistakes. Check the original video before you rely on or share one. <a href="{% url 'privacy' %}">Privacy</a></p>
+        </div>
+    </footer>
+
+    {% csrf_token %}
+    <script src="{% static 'site.js' %}"></script>
+    <script
+        src="{% static 'summarizer.js' %}"
+        data-transcribe-url="{% url 'video_transcribe' %}"
+        data-summarize-url="{% url 'video_summarize' %}"
+    data-cancel-url="{% url 'video_cancel' %}"
+        data-max-bytes="{{ max_upload_mb }}"></script>
+</body>
+</html>

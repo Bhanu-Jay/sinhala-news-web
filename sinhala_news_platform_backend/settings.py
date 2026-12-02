@@ -13,6 +13,13 @@ https://docs.djangoproject.com/en/5.0/ref/settings/
 import os
 from pathlib import Path
 
+# All models here run on PyTorch. If TensorFlow happens to be installed in the
+# env, transformers will otherwise try to import its TF model classes (e.g.
+# modeling_tf_whisper), which crash under Keras 3. Must be set before
+# transformers is first imported, which is why it lives at the top of settings.
+os.environ.setdefault('USE_TF', '0')
+os.environ.setdefault('USE_TORCH', '1')
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -21,12 +28,28 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-dd+1bm2#gryq))r-+*$2j89b4l1r0h*y9*ptxf&1iy23d77d7b'
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-dd+1bm2#gryq))r-+*$2j89b4l1r0h*y9*ptxf&1iy23d77d7b',  # dev only
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h]
+CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o]
+
+# Set to 1 only when running behind a reverse proxy that sets X-Forwarded-For;
+# the public summarizer's per-IP rate limits read the client IP from it.
+TRUST_X_FORWARDED_FOR = os.environ.get('TRUST_X_FORWARDED_FOR') == '1'
+
+# Set to 1 when nginx terminates HTTPS in front of the app: Django then trusts
+# nginx's X-Forwarded-Proto (so absolute URLs are https://) and only sends the
+# session/CSRF cookies over HTTPS.
+if os.environ.get('DJANGO_HTTPS') == '1':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Application definition
@@ -122,6 +145,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
@@ -155,3 +179,70 @@ VIDEO_DEDUP_WINDOW_HOURS = 72
 # Below this, the clip is mostly music/B-roll and Whisper produced only noise.
 # Real speech measured 2.3-8.7 chars/s; no-speech clips 0.0-0.1.
 MIN_TRANSCRIPT_CHARS_PER_SECOND = 1.0
+
+
+# ---------------------------------------------------------------------------
+# Privacy page
+# Shown on /privacy; the page states that logs are deleted after this many
+# days, so keep the web server's own access logs (nginx/gunicorn) to the same.
+LOG_RETENTION_DAYS = int(os.environ.get('LOG_RETENTION_DAYS', '30'))
+# Contact address on /privacy; the section is hidden while unset.
+PRIVACY_CONTACT_EMAIL = os.environ.get('PRIVACY_CONTACT_EMAIL', '')
+
+
+# ---------------------------------------------------------------------------
+# Error logging and alerts
+#
+# Always: log to the console (captured by systemd/docker on a server).
+# DJANGO_LOG_DIR=/path      -> also daily files there, kept LOG_RETENTION_DAYS days.
+# DJANGO_ADMIN_EMAILS=a@b   -> email on server errors (unhandled 500s, failed
+#                              transcriptions/summaries, failed health checks),
+#                              at most one email per distinct error per 10 min.
+#                              Needs the EMAIL_* settings below.
+ADMINS = [('Site admin', e.strip()) for e in os.environ.get('DJANGO_ADMIN_EMAILS', '').split(',') if e.strip()]
+SERVER_EMAIL = os.environ.get('DJANGO_SERVER_EMAIL', 'webmaster@localhost')
+EMAIL_SUBJECT_PREFIX = '[පුවත් සාරය] '
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', '1') == '1'
+EMAIL_TIMEOUT = 10
+
+LOG_DIR = os.environ.get('DJANGO_LOG_DIR', '')
+_log_handlers = ['console'] + (['file'] if LOG_DIR else [])
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'plain': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'},
+    },
+    'filters': {
+        'require_debug_false': {'()': 'django.utils.log.RequireDebugFalse'},
+        'throttle': {'()': 'news_app.logging_filters.ThrottleFilter', 'seconds': 600},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'},
+        'mail_admins': {
+            'class': 'django.utils.log.AdminEmailHandler',
+            'level': 'ERROR',
+            'filters': ['require_debug_false', 'throttle'],
+        },
+        **({'file': {
+            'class': 'logging.handlers.TimedRotatingFileHandler',
+            'filename': os.path.join(LOG_DIR, 'app.log'),
+            'when': 'midnight',
+            'backupCount': LOG_RETENTION_DAYS,
+            'encoding': 'utf-8',
+            'formatter': 'plain',
+        }} if LOG_DIR else {}),
+    },
+    'root': {'handlers': _log_handlers, 'level': 'WARNING'},
+    'loggers': {
+        'django': {'handlers': _log_handlers, 'level': 'INFO', 'propagate': False},
+        # Unhandled exceptions (the 500 page) are logged here.
+        'django.request': {'handlers': _log_handlers + ['mail_admins'], 'level': 'WARNING', 'propagate': False},
+        'news_app': {'handlers': _log_handlers + ['mail_admins'], 'level': 'INFO', 'propagate': False},
+    },
+}

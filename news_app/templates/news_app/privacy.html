@@ -1,0 +1,82 @@
+{% extends "news_app/site_base.html" %}
+
+{% block title %}Privacy · පුවත් සාරය{% endblock %}
+{% block meta %}
+<meta name="description" content="What happens to the videos, links and transcripts you give පුවත් සාරය, who processes them, and what is kept." />
+<link rel="canonical" href="{{ canonical_url }}" />
+{% endblock %}
+
+{% block content %}
+<article class="wrap prose-page">
+    <header class="prose-head">
+        <p class="kicker">Privacy</p>
+        <h1 class="section-title">What happens to your video</h1>
+        <p class="lede">
+            The short version: we don't need an account, we don't keep your video, and the
+            transcript is sent to one outside service, Anthropic, to write the summary.
+            There are no ads and no analytics on this site.
+        </p>
+        <p class="muted small-print">Last updated {{ updated|date:"j F Y" }}</p>
+    </header>
+
+    <div class="prose">
+        <h2>What you give us</h2>
+        <ul>
+            <li><strong>An uploaded file.</strong> It is saved to a temporary file on our server only
+                while the speech is transcribed, then deleted.</li>
+            <li><strong>A video link.</strong> Our server downloads the video's audio from the site the link
+                points to (for example YouTube or Facebook), transcribes it, then deletes the audio.
+                That site sees a request from our server, not from you.</li>
+            <li><strong>An optional headline</strong> you type in.</li>
+        </ul>
+
+        <h2>Who processes it</h2>
+        <ul>
+            <li><strong>Transcription runs on our own server.</strong> The audio is not sent to any
+                other company.</li>
+            <li><strong>The summary is written by Anthropic's Claude.</strong> To do that, we send
+                Anthropic the transcript and the headline (never the audio or video). Anthropic handles
+                it under its <a href="https://www.anthropic.com/legal/commercial-terms" rel="noopener" target="_blank">commercial terms</a>
+                and <a href="https://www.anthropic.com/legal/privacy" rel="noopener" target="_blank">privacy policy</a>.</li>
+            <li>The transcript and summary are shown to you and are <strong>not saved</strong> on this site.
+                Once you close the page, we don't have them.</li>
+        </ul>
+
+        <h2>What our server records</h2>
+        <ul>
+            <li><strong>Your IP address</strong> is used to limit how many videos one person can process
+                per hour, so the service stays free for everyone. It is held in memory for up to an hour.</li>
+            <li><strong>Server logs</strong> record requests (IP address, time, page) and errors. When
+                something fails, the log can include the link you submitted, so we can fix the problem.
+                Logs are deleted after {{ log_retention_days }} days.</li>
+        </ul>
+
+        <h2>Cookies and your browser</h2>
+        <ul>
+            <li>One security cookie (<code>csrftoken</code>) that stops other websites from sending
+                requests in your name. It doesn't identify you.</li>
+            <li>If you switch between light and dark mode, that choice is stored in your own browser.</li>
+            <li>The page's fonts are loaded from <strong>Google Fonts</strong>, so Google receives your IP
+                address when the page loads (see
+                <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Google's privacy policy</a>).</li>
+        </ul>
+
+        <h2>What we don't do</h2>
+        <ul>
+            <li>No accounts, no ads, no analytics or tracking, and we don't sell or share data.</li>
+            <li>If we ever add analytics, this page will be updated before it is switched on.</li>
+        </ul>
+
+        <h2>Please be careful with</h2>
+        <p>
+            Videos that show private individuals or contain personal information that isn't already
+            public. Only use videos you are allowed to share.
+        </p>
+
+        {% if contact_email %}
+        <h2>Contact</h2>
+        <p>Questions about privacy: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
+        {% endif %}
+    </div>
+</article>
+{% endblock %}

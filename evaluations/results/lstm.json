@@ -1,0 +1,9 @@
+{
+  "model": "LSTM (Keras)",
+  "accuracy": 77.09,
+  "precision": 75.72,
+  "recall": 77.09,
+  "f1": 75.72,
+  "n_test": 1445,
+  "seconds": 203.8
+}

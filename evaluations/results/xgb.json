@@ -1,0 +1,9 @@
+{
+  "model": "XGBoost (TF-IDF, 5,000 features)",
+  "accuracy": 78.55,
+  "precision": 78.07,
+  "recall": 78.55,
+  "f1": 77.65,
+  "n_test": 1445,
+  "seconds": 1.1
+}

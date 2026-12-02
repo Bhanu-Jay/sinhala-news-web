@@ -1,5 +1,18 @@
 /* Import google fonts */
-@import url('https://fonts.googleapis.com/css2?family=Gemunu+Libre:wght@200..800&family=Noto+Sans+Sinhala:wght@100..900&family=Noto+Serif+Sinhala:wght@100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Gemunu+Libre:wght@200..800&family=Noto+Sans+Sinhala:wght@100..900&family=Noto+Serif+Sinhala:wght@100..900&family=Noto+Sans+Tamil:wght@100..900&family=Noto+Serif+Tamil:wght@100..900&display=swap');
+
+/* Theme colours; Bootstrap themes its own components via data-bs-theme on <html>. */
+:root {
+    --news-panel-bg: white;
+    --news-container-bg: rgb(196, 196, 196);
+    --news-section-heading: rgb(0, 0, 0);
+}
+
+[data-bs-theme="dark"] {
+    --news-panel-bg: #2b3035;
+    --news-container-bg: #1a1d20;
+    --news-section-heading: #e5e7eb;
+}
 
 .page-header {
     background-color: rgba(18, 67, 229, 0.671);
@@ -26,8 +39,42 @@
     text-decoration: none;
 }
 
-.page-header h1, .page-header span, .page-header a {
+.page-header h1, .page-header > span, .page-header > a {
     margin-left: 15px;
+}
+
+/* Theme picker */
+.theme-picker {
+    align-self: center;
+    margin-left: 15px;
+}
+
+.theme-toggle {
+    display: flex;
+    align-items: center;
+    padding: 4px 6px;
+    color: white;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 8px;
+    line-height: 1;
+}
+
+.theme-toggle:hover, .theme-toggle:focus-visible, .theme-toggle.show {
+    background: rgba(255, 255, 255, 0.18);
+    color: white;
+}
+
+.theme-picker .dropdown-menu {
+    font-family: system-ui, sans-serif;
+    font-size: 0.95rem;
+    min-width: 9rem;
+}
+
+.theme-picker .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .page-title {
@@ -43,7 +90,7 @@
 }
 
 .page-title > h1 {
-    font-family: "Noto Sans Sinhala", sans-serif;
+    font-family: "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif;
 }
 
 .login-form-container {
@@ -107,16 +154,16 @@
 }
 
 .card-title {
-    font-family: "Noto Serif Sinhala", serif;
+    font-family: "Noto Serif Sinhala", "Noto Serif Tamil", serif;
 }
 
 .card-text {
-    font-family: "Noto Sans Sinhala", sans-serif;
+    font-family: "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif;
     font-size: small;
 }
 
 .recommended-news-panel, .hot-news-panel {
-    background-color: white;
+    background-color: var(--news-panel-bg);
     border-radius: 10px;
     min-height: 100px;
     margin: 5px;
@@ -125,12 +172,12 @@
 }
 
 .recommended-news-container, .hot-news-container {
-    background-color: rgb(196, 196, 196);
+    background-color: var(--news-container-bg);
 }
 
 .recommended-news-container h3, .hot-news-container h3 {
-    color: rgb(0, 0, 0);
-    font-family: "Noto Sans Sinhala", sans-serif;
+    color: var(--news-section-heading);
+    font-family: "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif;
     margin-top: 10px;
     margin-left: 5px;
     font-size: 20px;

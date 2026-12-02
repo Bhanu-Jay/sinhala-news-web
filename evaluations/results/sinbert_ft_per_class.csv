@@ -1,0 +1,15 @@
+category,test_articles,precision,recall,f1
+governmental_activities,208,73.39,87.5,79.82
+business,249,93.09,81.12,86.7
+technology,171,81.68,91.23,86.19
+sport,331,96.01,94.56,95.28
+entertainment,88,85.71,81.82,83.72
+international,258,91.54,96.51,93.96
+public_safety_incidents,60,84.44,63.33,72.38
+local,46,46.67,45.65,46.15
+health,9,80.0,44.44,57.14
+religion,3,100.0,33.33,50.0
+weather,7,100.0,85.71,92.31
+education,9,60.0,33.33,42.86
+security,2,0.0,0.0,0.0
+transport,4,0.0,0.0,0.0

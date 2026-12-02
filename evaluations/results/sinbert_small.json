@@ -1,0 +1,9 @@
+{
+  "model": "SinBERT-small (nlpc-uom/SinBERT-small, 10 epochs)",
+  "accuracy": 86.85,
+  "precision": 86.8,
+  "recall": 86.85,
+  "f1": 86.57,
+  "n_test": 1445,
+  "seconds": 21277.9
+}

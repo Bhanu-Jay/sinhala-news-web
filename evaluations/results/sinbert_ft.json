@@ -1,0 +1,9 @@
+{
+  "model": "SinBERT fine-tuned (sinbert-1810-categories-finetuned, 3 epochs)",
+  "accuracy": 86.3,
+  "precision": 86.38,
+  "recall": 86.3,
+  "f1": 85.98,
+  "n_test": 1445,
+  "seconds": 408.7
+}

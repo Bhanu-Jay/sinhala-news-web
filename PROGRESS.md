@@ -61,12 +61,60 @@ Full details: project memory `project_video_summarization_pivot.md`.
 - First end-to-end run (2026-10-06, 9 Hiru videos) done with a real API key.
   Clips with mostly music/B-roll are dropped by `has_enough_speech`.
 - `/video` test page (upload a clip -> transcript -> summary) for manual checks.
+  Also accepts a video link (2026-10-18): downloaded with yt-dlp via the
+  shared `download_audio()` in `video_spider.py`, max 20 min, title fills the headline.
 - **Production wiring (2026-10-12):** `news_app/services/video_ingest.py`
   saves video items (`abstract` = neutral summary, `transcript` = full ASR,
   Chroma embedding of heading + summary). It runs as a second scheduler job,
   side by side with the text spiders, **opt-in** via `ENABLE_VIDEO_INGEST=1`
   (every 30 min, `VIDEO_INGEST_INTERVAL_SECONDS`). Manual run:
   `python scripts/run_video_ingest.py --save` (no flag = dry run).
+
+### 6. Public summarizer page (2026-12-02)
+- `/` is now the public summarizer (no login): `news_app/templates/news_app/summarizer.html`
+  + `static/summarizer.css` / `summarizer.js`. The old `/video` page redirects (301) to `/`.
+  The personalised article feed moved to `/news` and still needs a login.
+- SEO: title/description, canonical, Open Graph, JSON-LD (WebApplication + FAQPage),
+  `/robots.txt`, `/sitemap.xml`.
+- Abuse limits now that it's public (`views.py`): per-IP rate limits (6 transcriptions,
+  20 summaries per hour), one transcription at a time (others get 503), transcript cap
+  15k chars on the summarize endpoint.
+- Settings read `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`,
+  `DJANGO_CSRF_TRUSTED_ORIGINS`, `TRUST_X_FORWARDED_FOR` from the environment
+  (defaults unchanged for local dev). Hosting itself not done yet.
+
+### 7. Transcription speed (2026-12-02)
+- Measured on real Hiru clips: transcription was ~all of the wait (download ~6 s,
+  Claude summary ~5 s). Cause: Sinhala is ~1.8 Whisper tokens/char and Whisper
+  often loops ("ත්ත්ත්...") until each 30 s window's 448-token cap; that looped
+  text was trimmed afterwards anyway.
+- Fix in `transcriber.py`: a StoppingCriteria ends a window as soon as it loops
+  (text before the loop is unchanged), torch uses all cores, and `wsgi.py`
+  preloads the model at startup (`PRELOAD_ASR_MODEL=0` to skip).
+  121 s ad clip: 221 s -> 44 s; 44 s news clip: 37 s -> 28 s.
+- Tried and rejected: batching chunks (no gain on CPU); faster-whisper/CTranslate2
+  int8 (no faster, it loops the same way); VAD filter (fast but drops speech).
+
+### 8. Stop button (2026-12-02)
+- The page sends a random `job_id` with each transcription; `POST /video/cancel`
+  sets that job's event. Download (yt-dlp progress hook) and decoding (checked
+  every token in the StoppingCriteria) stop within ~0.1-2 s, temp files are
+  removed and the one-at-a-time slot is freed. Closing the tab sends the same
+  cancel (sendBeacon). Stopping during the summary keeps the transcript so it
+  can be resumed. Cancelled jobs answer 409 `{cancelled: true}`, not an error.
+- Visitors now see plain error messages; raw yt-dlp/model errors go to the log only.
+
+### 9. Error pages, logging, uptime check, privacy (2026-12-02)
+- `templates/404.html` / `500.html` on a shared `news_app/site_base.html` (no
+  context/DB needed, so the 500 page renders even when things are broken).
+- Logging (`settings.LOGGING`): console always; daily files in `DJANGO_LOG_DIR`
+  kept `LOG_RETENTION_DAYS`; alert emails to `DJANGO_ADMIN_EMAILS` for errors,
+  throttled to one per distinct error per 10 min (`news_app/logging_filters.py`).
+  Download failures are warnings (usually bad links), not alerts.
+- `/healthz` for an uptime monitor: 200/503 with database, temp dir, disk space,
+  API key checks; no secrets or error text in the response.
+- `/privacy`: plain-language page; linked under the tool and in the footer, in sitemap.
+- `.env.example` lists every setting the server needs.
 
 ## What to do next
 
